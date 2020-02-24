@@ -41,3 +41,28 @@ self.postgres.stop()
 ```
 
 ### Windows specific issues
+`testing.postgresql` has a few issues on Windows. To work at all on Windows, the latest `master` version from the [testing.postgresql Github repo](https://github.com/tk0miya/testing.postgresql) must be installed, as this has a fix to stop the server correctly on Windows. (Note: `requirements_dev.txt` installs the master version).
+
+In some circumstances on Windows the server can be closed in a slightly strange way, which leads to an error from `psycopg2` (the library we use to access Postgres). As you will see from the example output below, all tests pass - but there is an error displaying - from what I can tell, this is not a problem at all and can be ignored.
+
+```
+(venv) c:\IanMayo\pepys-import>python -m pytest tests\test_data_store_api_postgis.py
+================================================= test session starts =================================================
+platform win32 -- Python 3.7.6, pytest-5.3.5, py-1.8.1, pluggy-0.13.1
+rootdir: c:\IanMayo\pepys-import
+collected 36 items
+
+tests\test_data_store_api_postgis.py ..............xxss.......xs.x.sss...                                        [100%]
+
+================================ 26 passed, 6 skipped, 4 xfailed in 733.26s (0:12:13) ================================= Exception during reset or similar
+Traceback (most recent call last):
+  File "c:\IanMayo\pepys-import\venv\lib\site-packages\sqlalchemy\pool\base.py", line 680, in _finalize_fairy
+    fairy._reset(pool)
+  File "c:\IanMayo\pepys-import\venv\lib\site-packages\sqlalchemy\pool\base.py", line 867, in _reset
+    pool._dialect.do_rollback(self)
+  File "c:\IanMayo\pepys-import\venv\lib\site-packages\sqlalchemy\engine\default.py", line 530, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: server closed the connection unexpectedly
+        This probably means the server terminated abnormally
+        before or while processing the request.
+```

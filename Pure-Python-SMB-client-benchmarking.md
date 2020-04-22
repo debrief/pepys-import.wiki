@@ -35,3 +35,161 @@ test_copy_larger_file          1,399.7678 (83.81)     2,827.1930 (131.76)    1,7
 test_copy_very_large_file     12,427.0299 (744.07)   27,758.3489 (>1000.0)  18,145.4980 (984.23)   6,033.7927 (>1000.0)  15,850.3429 (859.99)   10,450.3625 (>1000.0)       2;0   0.0551 (0.00)         10           1
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ```
+
+The code used to produce these benchmarks is below. It should be run via pytest with the pytest-benchmark plugin loaded - just run `pytest name_of_file.py` and you'll get a summary of times at the end of the run.
+
+## `smbprotocol_benchmarks.py`
+
+```
+import shutil
+import os
+import smbclient
+import smbclient.path
+import smbclient.shutil
+import pytest
+
+BASE_PATH = r"\\WINVM\SecretFolder"
+
+STRING_DATA = ["Hello, this is a test\n"] * 200
+
+
+def short_string_write():
+    if smbclient.path.exists(os.path.join(BASE_PATH, "StringTest.txt"), username="pepysadmin", password="pepysadmin"):
+        smbclient.remove(os.path.join(BASE_PATH, "StringTest.txt"))
+
+    with smbclient.open_file(os.path.join(BASE_PATH, "StringTest.txt"), mode="w") as f:
+        f.writelines(STRING_DATA)
+
+def mkdir():
+    if smbclient.path.exists(os.path.join(BASE_PATH, "NewDirectory"), username="pepysadmin", password="pepysadmin"):
+        smbclient.rmdir(os.path.join(BASE_PATH, "NewDirectory"))
+
+    smbclient.mkdir(os.path.join(BASE_PATH, "NewDirectory"))
+
+# def copy_larger_file(path='../tests/sample_data/track_files/NMEA/NMEA_TRIAL.log'):
+#     if smbclient.path.exists(os.path.join(BASE_PATH, "CopiedLargeFile.txt"), username="pepysadmin", password="pepysadmin"):
+#         smbclient.remove(os.path.join(BASE_PATH, "CopiedLargeFile.txt"), username="pepysadmin", password="pepysadmin")
+
+#     with open(path, 'rb') as in_file:
+#         with smbclient.open_file(os.path.join(BASE_PATH, "CopiedLargeFile.txt"), mode='wb') as out_file:
+#             data = in_file.read()
+#             out_file.write(data)
+
+def copy_larger_file(path='../tests/sample_data/track_files/NMEA/NMEA_TRIAL.log'):
+    smbclient.shutil.copy(path, os.path.join(BASE_PATH, "CopiedLargeFile.txt"), username="pepysadmin", password="pepysadmin")
+
+def test_short_string_write(benchmark):
+    benchmark(short_string_write)
+
+def test_mkdir(benchmark):
+    benchmark(mkdir)
+
+def test_copy_larger_file(benchmark):
+    benchmark(copy_larger_file)
+
+def test_copy_very_large_file(benchmark):
+    benchmark(copy_larger_file, path=r"C:\Users\Robin Wilson\Desktop\NGCM_ReproducibilitySeminar.pptx")
+
+```
+
+## `pysmb_benchmarks.py`
+
+```
+import shutil
+from io import BytesIO
+import os
+from smb.SMBConnection import SMBConnection
+from smb.smb_structs import OperationFailure
+import pytest
+
+
+STRING_DATA = ["Hello, this is a test\n"] * 200
+
+
+def short_string_write():
+    conn = SMBConnection("pepysadmin", "pepysadmin", "WINVM", "WINVM", use_ntlm_v2 = True)
+    assert conn.connect("winvm", 139)
+
+    try:
+        attrib = conn.getAttributes("SecretFolder", "StringTest.txt")
+        conn.deleteFiles("SecretFolder", "StringTest.txt")
+    except OperationFailure:
+        pass
+
+    s = BytesIO(bytes("\n".join(STRING_DATA), encoding='utf-8'))
+    conn.storeFile('SecretFolder', "StringTest.txt", s)
+
+def mkdir():
+    conn = SMBConnection("pepysadmin", "pepysadmin", "WINVM", "WINVM", use_ntlm_v2 = True)
+    assert conn.connect("winvm", 139)
+
+    try:
+        attrib = conn.getAttributes("SecretFolder", "NewDirectory")
+        conn.deleteDirectory("SecretFolder", "NewDirectory")
+    except OperationFailure:
+        pass
+
+    conn.createDirectory('SecretFolder', 'NewDirectory')
+
+def copy_larger_file(path='../tests/sample_data/track_files/NMEA/NMEA_TRIAL.log'):
+    # smbclient.shutil.copy(path, os.path.join(BASE_PATH, "CopiedLargeFile.txt"), username="pepysadmin", password="pepysadmin")
+
+    conn = SMBConnection("pepysadmin", "pepysadmin", "WINVM", "WINVM", use_ntlm_v2 = True)
+    assert conn.connect("winvm", 139)
+
+    with open(path, mode='rb') as f:
+        n_bytes = conn.storeFile('SecretFolder', 'CopiedLargeFile2.txt', f)
+
+def test_short_string_write(benchmark):
+    benchmark(short_string_write)
+
+def test_mkdir(benchmark):
+    benchmark(mkdir)
+
+def test_copy_larger_file(benchmark):
+    benchmark(copy_larger_file)
+
+def test_copy_very_large_file(benchmark):
+    benchmark(copy_larger_file, path=r"C:\Users\Robin Wilson\Desktop\NGCM_ReproducibilitySeminar.pptx")
+```
+
+## `mapped_drive_benchmarks.py`
+
+```
+import shutil
+import os
+import smbclient
+import smbclient.path
+import smbclient.shutil
+import pytest
+
+BASE_PATH = "s:/"
+
+STRING_DATA = ["Hello, this is a test\n"] * 200
+
+
+def short_string_write():
+    with open(os.path.join(BASE_PATH, "StringTest.txt"), 'w') as f:
+        f.writelines(STRING_DATA)
+
+def mkdir():
+    if os.path.exists(os.path.join(BASE_PATH, "NewDirectory")):
+        os.rmdir(os.path.join(BASE_PATH, "NewDirectory"))
+
+    os.mkdir(os.path.join(BASE_PATH, "NewDirectory"))
+
+def copy_larger_file(path='../tests/sample_data/track_files/NMEA/NMEA_TRIAL.log'):
+    shutil.copy(path, os.path.join(BASE_PATH, "CopiedLargeFile.txt"))
+
+def test_short_string_write(benchmark):
+    benchmark(short_string_write)
+
+def test_mkdir(benchmark):
+    benchmark(mkdir)
+
+def test_copy_larger_file(benchmark):
+    benchmark(copy_larger_file)
+
+def test_copy_very_large_file(benchmark):
+    benchmark(copy_larger_file, path=r"C:\Users\Robin Wilson\Desktop\NGCM_ReproducibilitySeminar.pptx")
+```

@@ -1,4 +1,4 @@
-When we create a new database using SQLAlchemy, we use either one of the values to stamp the database with the latest version: `LATEST_POSTGRES_VERSION` and `LATEST_SQLITE_VERSION`. They are automatically updated when a new migration file is generated. For this update, a post-hook function is used (under [migrations/env.py](https://github.com/debrief/pepys-import/blob/7f7859b33edf50d8f5ebbdbc64b6d863c00e33df/migrations/env.py#L212-L237) module): 
+When we create a new database using SQLAlchemy, we use either one of the values to stamp the database with the latest version: `LATEST_POSTGRES_VERSION` and `LATEST_SQLITE_VERSION`. They are automatically updated when a new migration file is [generated](https://alembic.sqlalchemy.org/en/latest/tutorial.html#create-a-migration-script). For this update, a post-hook function is used (under [migrations/env.py](https://github.com/debrief/pepys-import/blob/7f7859b33edf50d8f5ebbdbc64b6d863c00e33df/migrations/env.py#L212-L237) module): 
 
 ```python
 @write_hooks.register("update_latest_revision")

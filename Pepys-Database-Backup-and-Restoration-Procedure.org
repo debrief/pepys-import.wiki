@@ -1,0 +1,77 @@
+#+Options: ^:nil
+#+TITLE: Pepys Database Backup and Restoration Procedure
+#+AUTHOR: Arunlal Venugopal
+This document lists the procedure to create backups of and restore Pepys database.
+* Database requirements
+Pepys' primary database is PostgreSQL RDBMS. Below are the version details with which Pepys' is being developed now.
+|------------+---------+---------------------|
+| Item       | Version | Description         |
+|------------+---------+---------------------|
+| PostgreSQL |    11.7 | Core Database       |
+| PostGis    |   2.5.4 | For GIS functions   |
+| pg_dump    |   11.16 | For database backup |
+|------------+---------+---------------------|
+
+* Create data dump using =pg_dump= utility
+Creating a data dump is as straight forward as issuing a *=pg_dump=* command with the necessary arguments. Below is an example.
+#+begin_src bash
+  pg_dump -h trac-store.com -p 5432 -U tracstor_view -n pepys tracstor_trial1 > ~/Desktop/pepys_dump_20220721.txt
+  #tracstor_trial1 is the name of the database
+#+end_src
+Input the password when prompted for, or setup a *[[https://www.postgresql.org/docs/current/libpq-pgpass.html][.pgpass]]* file as necessary.
+* Database system setup
+Once PostgreSQL and PostGis is installed, the following setup has to be done.
+
+** Users to be created
+The following users are to be created.
+- tracstor
+- tracstor_admin
+- tracstor_dev
+- tracstor_view
+#+begin_src sql
+  create user tracstor;
+  create user tracstor_admin;
+  create user tracstor_dev;
+  create user tracstor_view;
+#+end_src
+** Database to be created
+Ensure that the database name is same as the one that was imported using =pg_dump=, if restoring.
+#+begin_src sql
+  CREATE DATABASE tracstor_trial1 WITH TEMPLATE = template0 ENCODING = 'UTF8';
+  ALTER DATABASE tracstor_trial1 OWNER TO tracstor;
+#+end_src
+
+** PostGis extensions to be enabled
+PostGis extensions have to be enabled in the database created as part of the previous step.
+*** Connect to the database created in the previous step
+#+begin_src
+  \connect tracstor_trial1
+#+end_src
+*** Enable PostGis extensions
+#+begin_src sql
+CREATE EXTENSION postgis;
+CREATE EXTENSION postgis_raster;
+CREATE EXTENSION postgis_topology;
+CREATE EXTENSION postgis_sfcgal;
+CREATE EXTENSION fuzzystrmatch;
+CREATE EXTENSION address_standardizer;
+CREATE EXTENSION address_standardizer_data_us;
+CREATE EXTENSION postgis_tiger_geocoder;
+#+end_src
+** Search path to be set
+Ensure PostGis related domains and functions are set to search path
+#+begin_src sql
+  ALTER DATABASE tracstor_trial1 SET search_path TO '$user', 'public', 'topology', 'tiger';
+#+end_src
+** Privileges to be granted
+The new database is required to be access by other users that were previously created.
+#+BEGIN_SRC sql
+GRANT ALL ON DATABASE tracstor_trial1 TO tracstor_admin;
+GRANT ALL ON DATABASE tracstor_trial1 TO tracstor_dev;
+GRANT ALL ON DATABASE tracstor_trial1 TO tracstor_view;
+#+END_SRC
+* Restore the exported pg_dump file
+Restoration is as simple as issuing a *=psql=* command with necessary arguments.
+#+BEGIN_SRC bash
+  psql -h localhost -p 5432 -U tracstor_admin  -d tracstor_trial1 -f ~/Desktop/pepys_dump_20220721.txt
+#+END_SRC

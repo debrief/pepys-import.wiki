@@ -70,7 +70,7 @@ GRANT ALL ON DATABASE tracstor_trial1 TO tracstor_dev;
 GRANT ALL ON DATABASE tracstor_trial1 TO tracstor_view;
 #+END_SRC
 * Restore the exported pg_dump file
-Restoration is as simple as issuing a *=psql=* command with necessary arguments.
+Restoration is as simple as issuing a *psql* command with necessary arguments.
 #+BEGIN_SRC bash
   psql -h localhost -p 5432 -U tracstor_admin  -d tracstor_trial1 -f ~/Desktop/pepys_dump_20220721.txt
 #+END_SRC

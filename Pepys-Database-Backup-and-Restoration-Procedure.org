@@ -1,5 +1,4 @@
 #+Options: ^:nil
-#+TITLE: Pepys Database Backup and Restoration Procedure
 #+AUTHOR: Arunlal Venugopal
 This document lists the procedure to create backups of and restore Pepys database.
 * Database requirements

@@ -12,7 +12,7 @@ Pepys' primary database is PostgreSQL RDBMS. Below are the version details with 
 |------------+---------+---------------------|
 
 * Create data dump using =pg_dump= utility
-Creating a data dump is as straight forward as issuing a *=pg_dump=* command with the necessary arguments. Below is an example.
+Creating a data dump is as straight forward as issuing a *pg_dump* command with the necessary arguments. Below is an example.
 #+begin_src bash
   pg_dump -h trac-store.com -p 5432 -U tracstor_view -n pepys tracstor_trial1 > ~/Desktop/pepys_dump_20220721.txt
   #tracstor_trial1 is the name of the database

@@ -29,10 +29,10 @@ The following users are to be created.
 - tracstor_dev
 - tracstor_view
 #+begin_src sql
-  create user tracstor;
-  create user tracstor_admin;
-  create user tracstor_dev;
-  create user tracstor_view;
+  create user tracstor with password 'password';
+  create user tracstor_admin with password 'password';
+  create user tracstor_dev with password 'password';
+  create user tracstor_view with password 'password';
 #+end_src
 ** Database to be created
 Ensure that the database name is same as the one that was imported using =pg_dump=, if restoring.
